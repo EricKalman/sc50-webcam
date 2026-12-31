@@ -1,160 +1,191 @@
-![sc50-webcam · SC50 接入 Windows 虚拟摄像头](docs/banner.svg)
+![sc50-webcam · 把中兴小兴看看 SC50 变成 Windows 3K 虚拟摄像头](docs/banner.svg)
 
-# sc50-webcam
+<h1 align="center">sc50-webcam</h1>
 
-[![版本](https://img.shields.io/badge/Release-v1.0.0-111110)](https://github.com/EricKalman/sc50-webcam/releases/tag/v1.0.0) [![系统](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-00797C)](#环境准备) [![Python](https://img.shields.io/badge/Python-3.10%2B-56e0e9)](https://www.python.org/) [![代码许可](https://img.shields.io/badge/Code-MIT-7ee2a8)](LICENSE)
+<p align="center">
+  <a href="https://github.com/EricKalman/sc50-webcam/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/版本-v1.0.0-111110?style=flat-square" alt="版本 v1.0.0"></a>
+  <a href="#环境准备"><img src="https://img.shields.io/badge/平台-Windows%2010%20%2F%2011%20x64-00797C?style=flat-square" alt="Windows 10 / 11 x64"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-56e0e9?style=flat-square" alt="Python 3.10+"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/代码许可-MIT-7ee2a8?style=flat-square" alt="MIT License"></a>
+</p>
 
-把 **中兴小兴看看 SC50 智能摄像机** 变成 Windows 电脑的摄像头：在腾讯会议、微信、Zoom、钉钉、OBS 或浏览器里选择 **`OBS Virtual Camera`**，就能直接用 SC50 的 **原生 3K（2880×1620）** 画面，**平时不需要插手机、也不需要一直开着手机 App**。
+<p align="center">
+  <strong><a href="https://github.com/EricKalman/sc50-webcam/releases/latest">下载 v1.0.0 便携源码包</a></strong>
+  · <a href="https://erickalman.github.io/sc50-webcam/">项目介绍页</a>
+  · <a href="docs/PROTOCOL.md">协议原理</a>
+  · <a href="https://metamarker.top/">作者主页</a>
+</p>
 
-**[下载 v1.0.0 便携源码包](https://github.com/EricKalman/sc50-webcam/releases/latest)**　·　[项目介绍页](https://erickalman.github.io/sc50-webcam/)　·　[协议与实现原理](docs/PROTOCOL.md)　·　[作者主页](https://metamarker.top/)
+把 **中兴小兴看看 SC50 智能摄像机**变成 Windows 电脑的摄像头：在腾讯会议、微信、Zoom、钉钉、OBS 或浏览器里选择 **`OBS Virtual Camera`**，就能用上 SC50 的 **原生 3K（2880×1620）** 画面，**平时不用插手机，也不用一直开着手机 App**。
 
-[安装方法](#环境准备) · [快速开始](#快速开始) · [低延迟原理](#为什么不会越用越卡) · [隐私与风险](#隐私与风险边界) · [许可与署名](THIRD_PARTY_NOTICES.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md) · [隐私政策](PRIVACY.md) · [行为准则](CODE_OF_CONDUCT.md) · [更新日志](CHANGELOG.md)
-
-![项目配图](docs/card.svg)
+> [!IMPORTANT]
+> **用之前请先知道这四件事**
+> 1. **`api_url.txt` 是明文凭证文件**：里面存着含长期 `access_token` 的完整接口地址，已被 `.gitignore` 忽略，但**绝不能外发或上传**。删掉本地文件不等于撤销云端 token，怀疑泄露请在官方 App 里退出登录或改密。
+> 2. **跳过了 TLS 证书链校验**：为兼容部分 Windows 证书报错，接口请求不校验证书链和主机名，**在公共 Wi-Fi 下存在被中间人截获 token 的风险**，请尽量在可信家庭网络使用。
+> 3. **画面走厂商云端中继**：这不是纯局域网直连，端到端延迟约 1～2 秒，但本工具保证它**不会随运行时间越滚越大**。
+> 4. **非官方客户端访问**：本工具与中兴官方无关，使用云端接口可能受厂商条款约束、随时失效或被限流。仅限**个人自有设备**学习与个人使用，禁止偷拍或未经授权的监控。
 
 ## 功能亮点
 
-- **原生 3K 清晰度**：中兴云端主码流本身输出 `2880×1620 @ 20fps`（H.265）。默认原生尺寸直推不缩放，另提供 `1080p` 和 `720p` 档位。
-- **低延迟、不随时间变慢**：FFmpeg 低延迟参数 + 后台线程高速排空管道 + **“单槽覆盖、只发最新帧”** 推流架构，杜绝先进先出（FIFO）队列积压导致的几十秒延迟滚雪球。实测云端链路端到端延迟稳定在 **约 1～2 秒**。
-- **不依赖手机实时在线**：走中兴云端中继（`reqtype=3`），手机 App 强杀、手机锁屏后云端依然持续发流。
-- **断流自动恢复**：内置 **12 秒无新帧看门狗** 与自动重连，断流后自动重新申请流鉴权地址；重连瞬间发送黑帧/最新帧，不让虚拟摄像头永远卡在最后一帧。
-- **本机本地中转（无第三方自建服务器）、仓库零捆绑二进制**：本仓库只含 Python 原创源码。OBS 虚拟摄像头驱动、FFmpeg、ADB 均由你自己从官方渠道安装（见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
+| 特性 | 说明 |
+| :--- | :--- |
+| **原生 3K 直出** | 默认请求主码流 `quality=0`，原生输出 `2880×1620 @ 20fps`（H.265）不缩放；另有 `1080p`、`720p` 档位 |
+| **延迟不滚雪球** | FFmpeg 低延迟参数 + 后台高速排空管道 + 「单槽覆盖，只发最新帧」，旧帧直接丢弃 |
+| **平时不依赖手机** | 走云端中继（`reqtype=3`），手机 App 强杀、锁屏后云端依然持续发流 |
+| **12 秒断流自愈** | 12 秒没有新帧自动结束当前解码进程、申请新流地址重连，不冻结在最后一帧 |
+| **纯源码、零捆绑** | 仓库只有原创 Python 源码，不捆绑 OBS、FFmpeg 或 ADB 二进制 |
 
-## 硬件边界与数据链路
+## 它是怎么接进电脑的
 
-SC50 的 Type-C 口只供电（5V/1.5A），**不提供 USB UVC 视频输出**；局域网也没有开放标准 RTSP 或 ONVIF。所以画面走的是厂商云端中继，在本地转成虚拟摄像头：
+SC50 的 Type-C 口只供电（5V / 1.5A），不提供 USB UVC 视频输出；局域网也没开放标准 RTSP 或 ONVIF。所以画面走「云端中继 → 本地转封装 → 虚拟摄像头」这条路：
 
-```text
-中兴 SC50 摄像机
-   │  云端加密中继（RTSP over TLS，端口 8000）
-   ▼
-rtsp_relay.py  （仅监听 127.0.0.1：TLS 解封装、CSeq / SDP 地址重写、每次接入自动换新流地址）
-   │  本地明文 rtsp://127.0.0.1:18554/sc50
-   ▼
-FFmpeg         （低延迟参数解码 H.265 为原始帧）
-   │  管道传输 + 单槽最新帧覆盖缓存
-   ▼
-pyvirtualcam   （以固定 fps 持续推送给 Windows DirectShow 设备）
-   ▼
-OBS Virtual Camera ──► 会议软件 / 浏览器 / OBS（请选择它作为摄像头）
-```
+| 环节 | 做了什么 | 对应模块 |
+| :--- | :--- | :--- |
+| ① 云端取流地址 | 调官方接口申请约 300 秒有效期的临时流地址（过期自动换新） | `token_provider.py` |
+| ② 本地 TLS 中转 | 仅监听 `127.0.0.1:18554`，解封装 RTSP over TLS，修正 CSeq 和 SDP 地址 | `rtsp_relay.py` |
+| ③ 低延迟解码 | FFmpeg 关掉默认探测缓冲与重排队列，把 H.265 解成原始帧 | `sc50_webcam.py` |
+| ④ 单槽喂帧 | 后台线程读空管道只留最新帧；主线程按 20fps 推给虚拟摄像头 | `sc50_webcam.py` |
+| ⑤ 电脑软件调用 | 在会议软件或 OBS 里选择 `OBS Virtual Camera` 作为摄像头 | 第三方软件 |
 
-完整协议与参数实测记录见 [docs/PROTOCOL.md](docs/PROTOCOL.md)（所有凭证、设备 ID 均为占位符）。
+更细的协议参数、TLS 坑位与实测数据见 [docs/PROTOCOL.md](docs/PROTOCOL.md)（文中的凭证与设备 ID 均为占位符）。
 
-## 环境准备
+## 安装方法
 
-1. **Windows 10 / 11 x64** 与 **Python 3.10+**（安装时勾选 `Add Python to PATH`）。
-2. **OBS Studio**（只需它的官方虚拟摄像头驱动，**不需要打开 OBS 主程序**）：
-   - 官网下载安装：<https://obsproject.com/>（安装时保持勾选虚拟摄像头组件）。
-3. **FFmpeg 与 Python 依赖**：
+### 准备环境
+
+| 依赖 | 获取方式 | 什么时候需要 |
+| :--- | :--- | :--- |
+| **Python 3.10+**（64 位） | <https://www.python.org/>（安装勾选 `Add Python to PATH`） | 每次运行都需要 |
+| **OBS Studio** | 官网 <https://obsproject.com/>，安装时保持默认勾选虚拟摄像头 | 只借用驱动，**平时不用打开 OBS 主程序** |
+| **FFmpeg** | 无需单独下载：装 Python 依赖时会自动带上 `imageio-ffmpeg` 的 FFmpeg | 解码视频 |
+| **ADB（Platform-Tools）** | Google 官方 <https://developer.android.com/tools/releases/platform-tools> | **仅首次获取凭证或 token 过期时**需要 |
+
+ADB 可选三种放法：把解压出的 `platform-tools/` 文件夹放到项目根目录（已被 `.gitignore` 忽略）；或把 `adb.exe` 加入系统 `PATH`；或设环境变量 `ADB_PATH` 指向 `adb.exe`。
+
+### 获取代码与依赖
+
+**方式 A：下载便携压缩包（推荐普通用户）**
+
+1. 下载 [`sc50-webcam-1.0.0-portable.zip`](https://github.com/EricKalman/sc50-webcam/releases/latest/download/sc50-webcam-1.0.0-portable.zip) 和旁边的 [`.sha256.txt`](https://github.com/EricKalman/sc50-webcam/releases/latest/download/sc50-webcam-1.0.0-portable.zip.sha256.txt)。
+2. 核对哈希后**完整解压**（不要直接在压缩包预览窗口里双击 `.bat`）：
 
    ```powershell
-   git clone https://github.com/EricKalman/sc50-webcam.git
-   cd sc50-webcam
-   python -m venv .venv
-   .venv\Scripts\Activate.ps1
-   python -m pip install -r requirements.txt
+   Get-FileHash .\sc50-webcam-1.0.0-portable.zip -Algorithm SHA256
+   Get-Content .\sc50-webcam-1.0.0-portable.zip.sha256.txt
    ```
 
-   `requirements.txt` 包含 `numpy`、`pyvirtualcam` 和 `imageio-ffmpeg`（后者会自动下载自带 FFmpeg 可执行文件，无需手动装 FFmpeg；也可自行安装 FFmpeg 到 PATH，或用环境变量 `SC50_FFMPEG` 指定路径）。
-
-4. **ADB / Platform-Tools（仅首次获取凭证或长期凭证过期时需要）**：
-   - 从 Google 官方下载：<https://developer.android.com/tools/releases/platform-tools>
-   - 三选一配置：解压到项目根目录下的 `platform-tools/` 文件夹（已被 `.gitignore` 忽略）；或把 `adb.exe` 所在目录加入系统 `PATH`；或设置环境变量 `ADB_PATH` 指向 `adb.exe`。
-
-### 也可以直接下载打包好的源码压缩包
-
-从 [Releases](https://github.com/EricKalman/sc50-webcam/releases/latest) 下载 [`sc50-webcam-1.0.0-portable.zip`](https://github.com/EricKalman/sc50-webcam/releases/latest/download/sc50-webcam-1.0.0-portable.zip) 和同名 [`.sha256.txt`](https://github.com/EricKalman/sc50-webcam/releases/latest/download/sc50-webcam-1.0.0-portable.zip.sha256.txt)，核对哈希后完整解压（**不要在压缩包预览窗口里直接双击运行**）：
+**方式 B：从 Git 克隆源码**
 
 ```powershell
-Get-FileHash .\sc50-webcam-1.0.0-portable.zip -Algorithm SHA256
-Get-Content .\sc50-webcam-1.0.0-portable.zip.sha256.txt
+git clone https://github.com/EricKalman/sc50-webcam.git
+cd sc50-webcam
 ```
 
-解压后仍需执行 `python -m pip install -r requirements.txt` 安装运行依赖。
+两种方式都需要在目录里执行一次依赖安装（可以装进虚拟环境）：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
 
 ## 快速开始
 
-1. 手机上安装官方 **“小兴看看”** App，并绑定你的 SC50（确认手机 App 内能正常看到实时画面）。
-2. **首次运行（获取凭证）**：
-   - 用 USB 数据线连接你自己的手机和电脑，手机开启 **开发者选项 → USB 调试**，并在手机弹窗中允许这台电脑调试。
-   - 项目根目录**没有** `api_url.txt` 也没关系。直接启动，程序会自动通过 ADB 从你手机官方 App 的日志中读取接口请求地址和 `access_token`，验证可用后保存到本地 `api_url.txt`（该文件已被 `.gitignore` 忽略，**切勿上传或发给别人**）。
-3. 启动推流（Windows 下可直接双击 `.bat`，或在虚拟环境里运行命令）：
-   - 双击 `start_webcam.bat`：默认 **3K（2880×1620）**。
-   - 双击 `start_webcam_1080p.bat`：**1080P（1920×1080）**，兼容性最好，适合不支持非标 3K 输入的会议软件。
-   - 或在命令行里运行（可带参数）：
+1. 手机上装好官方「小兴看看」App 并绑定 SC50，确认 App 里能正常看实时画面。
+2. **首次取凭证**：用 USB 线连接你自己的手机和电脑，手机开启「开发者选项 → USB 调试」并允许这台电脑调试。项目根目录没有 `api_url.txt` 也没关系，程序会自动从手机官方 App 的日志读取请求地址，验证可用后写入本地 `api_url.txt`。
+3. **启动推流**（二选一）：
 
-     ```powershell
-     python sc50_webcam.py --res 3k      # 原生 3K（默认）：2880×1620
-     python sc50_webcam.py --res 1080p   # 兼容 1080P：1920×1080
-     python sc50_webcam.py --res 720p    # 轻量 720P：1280×720
-     python sc50_webcam.py --fps 20 --port 18554
-     ```
+   | 启动方式 | 输出分辨率 | 适合场景 |
+   | :--- | :--- | :--- |
+   | 双击 `start_webcam.bat` | 2880×1620（原生 3K） | 画质最好；部分会议软件预览可能不支持非标比例 |
+   | 双击 `start_webcam_1080p.bat` | 1920×1080（1080P） | **兼容性最好，日常开会推荐** |
 
-4. 打开会议软件或 OBS，把摄像头设备选为 **`OBS Virtual Camera`**。
-   - **虚拟摄像头只传画面不传声音**：开会时麦克风请单独选电脑自带麦克风或耳机。
-   - 首次启动后弹出取流窗口属正常现象，等几秒看到画面即可。
-5. **停止推流**：关闭命令行窗口，或在窗口里按 `Ctrl + C`。停止后 `api_url.txt` 仍保留在本地供下次启动复用，直到凭证过期。
+   也可以在激活虚拟环境后带参数运行：
 
-## 分辨率档位怎么选
+   ```powershell
+   python sc50_webcam.py --res 3k      # 原生 3K（默认）
+   python sc50_webcam.py --res 1080p   # 标准 1080P
+   python sc50_webcam.py --res 720p    # 轻量 720P
+   python sc50_webcam.py --fps 20 --port 18554
+   ```
 
-| 档位 | 输出分辨率 | 适用场景 |
-|---|---|---|
-| `3k`（默认） | 2880×1620 | 原生主码流直出，不缩放，画质最好；部分会议软件预览可能不支持非标比例 |
-| `1080p` | 1920×1080 | 标准 16:9，会议软件兼容性最好（推荐日常开会使用） |
-| `720p` | 1280×720 | 低配置电脑、轻量网页调用，CPU 占用最低 |
+4. 打开会议软件或 OBS，把摄像头选为 **`OBS Virtual Camera`**。
+5. **停止推流**：按 `Ctrl + C` 或直接关闭命令行窗口。
 
-环境变量 `SC50_QUALITY` 可覆盖上游码流请求档位（默认 `0` 为主码流 3K），详见 `docs/PROTOCOL.md`。
+> [!TIP]
+> 虚拟摄像头**只传画面、不传声音**。开会时请单独把麦克风选为电脑自带麦克风或耳机。若 3K 画面在会议软件里黑屏，换 `1080p` 档位试试（很多会议软件本身也只编码 1080P 发给对方）。
 
 ## 为什么不会越用越卡
 
-常见 RTSP 拉流脚本用默认 FFmpeg 参数 + 普通管道慢读，刚开始没问题，几分钟后延迟越滚越大，甚至卡住不动。本项目做了三件事：
+常见 RTSP 拉流脚本刚开始很流畅，跑几分钟后延迟却涨到几十秒。原因与对策如下：
 
-1. **关掉 FFmpeg 默认缓冲**：`-probesize 32 -analyzeduration 0 -fflags nobuffer -flags low_delay -fps_mode passthrough`，避免默认 5MB 探测缓冲在 0.8Mbps 低码率下囤积几十秒画面。
-2. **后台线程几毫秒读空管道，只留最新一帧**：即使中途堆积了 10 帧旧画面，也会立刻全部读完并用最新帧覆盖单槽缓存，旧帧直接丢弃，延迟不会累积。
-3. **推流和拉流解耦 + 12 秒看门狗**：主线程始终按目标帧率向虚拟摄像头送帧；连续 12 秒没有新帧写入就主动杀掉当前 FFmpeg 进程并重新申请新流地址重连。
+- **默认探测缓冲太大**：FFmpeg 默认会先缓冲几 MB 再解码，在约 0.8Mbps 的低码率下，几 MB 就是几十秒画面。这里改成 `-probesize 32 -analyzeduration 0 -fflags nobuffer -fps_mode passthrough`。
+- **FIFO 队列先进先出**：普通管道里如果旧帧一直排在前面慢慢读，初始积压就永远消不掉。本工具用后台线程几毫秒读空管道并**覆盖写入单槽变量**，中间哪怕堆了 10 帧也直接丢掉，只留最后一帧。
+- **断流主循环卡死**：拉流、读帧和喂虚拟摄像头不再绑死在同一个阻塞循环里，并加上 **12 秒看门狗**，断流就重启解码会话换一条新流地址。
 
 ## 常见问题（FAQ）
 
-> **快速风险提示**：`api_url.txt` 含明文长期 `access_token`（删除文件不等于撤销服务端 token，怀疑泄露请在官方 App 退出登录或改密）；接口 HTTPS 跳过了证书链和主机名校验，**在公共网络下存在被中间人截获 token 的风险**；非官方访问云端接口可能违反厂商服务条款并被限流或封号。
+<details>
+<summary><strong>Q1：平时必须一直插着手机或开着中兴 App 吗？</strong></summary>
 
-**Q1：平时必须一直插着手机或开着中兴 App 吗？**
-不用。平时拉流完全在电脑上进行，实测强杀手机 App 并锁屏后云端仍持续发 20fps 视频流。只有账号总凭证（`access_token`）过期、取流接口报错时，才需要临时用 USB 连一下手机并保持 USB 调试授权：程序会自动唤醒官方 App 获取新请求地址并写回 `api_url.txt`，抓完即可拔掉数据线。
+不用。平时播放完全不需要手机，实测强杀手机 App 并锁屏后，云端依然持续给电脑发 20fps 视频流。只有总凭证（`access_token`）过期、取流接口报错时，才需要临时用 USB 连一下手机并保持 USB 调试授权，程序会自动唤醒官方 App 抓取新地址并写回 `api_url.txt`，抓完就能拔掉数据线。
 
-**Q2：为什么延迟是 1～2 秒而不是几十毫秒？**
-画面走的是中兴云端服务器中继，摄像头 H.265 编码和云端转发本身就有约 1～2 秒固有延迟。本项目保证的是这 1～2 秒**不随运行时间增长**，做不到 USB 摄像头那种几十毫秒级直连延迟。
+</details>
 
-**Q3：在会议软件里黑屏或画面很糊？**
-部分会议软件会限制自身采集上限（例如只编码 720P/1080P 发给对方），或对 `2880×1620` 非标分辨率预览兼容性差。遇到黑屏请改用 `start_webcam_1080p.bat`。
+<details>
+<summary><strong>Q2：为什么延迟是 1～2 秒而不是 USB 摄像头那样的几十毫秒？</strong></summary>
 
-**Q4：手动准备 `api_url.txt` 的格式？**
-就是一条完整的官方取流接口 URL（形如 `https://ossx-link.ztehome.com.cn:5443/api/appgw/v1/api/v3/get-stream-token?...`），以 UTF-8 单行纯文本保存到项目根目录 `api_url.txt`。程序每次启动只取其中参数向接口申请新鲜的 300 秒短时效流地址，总 `access_token` 过期前无需手机参与。
+因为画面经过中兴云端服务器中继，摄像头端 H.265 编码和云端转发本身就有约 1～2 秒固有延迟。本项目解决的是「延迟随时间越来越长」的问题，不是消除云端物理链路本身的延迟。
 
-**Q5：支持其他型号的中兴摄像机吗？**
-代码按中兴小兴看看 App（包名 `com.zte.smarthome`）的 `get-stream-token` 接口工作，理论上同平台机型可能也能走通，但仅在 SC50 上实测过。其他型号不保证分辨率与参数行为，欢迎反馈脱敏结果。
+</details>
 
-## 隐私与风险边界
+<details>
+<summary><strong>Q3：在会议软件里画面模糊或黑屏？</strong></summary>
 
-使用这类工具前，请务必读清楚以下几点：
+部分会议软件会限制自身采集上限（例如只编码 720P / 1080P 发给对方），或对 `2880×1620` 非标分辨率预览兼容性差。优先改用 `start_webcam_1080p.bat`。环境变量 `SC50_QUALITY` 可覆盖上游码流请求档位（默认 `0`），`SC50_FFMPEG` 可指定自定义 FFmpeg 路径。
 
-- **`api_url.txt` 含长期登录凭证，且以纯文本明文保存。** 谁拿到它，谁就可能尝试访问你绑定设备的取流接口。本仓库已把它加入 `.gitignore`，但你**绝不能**把它发到 Issue、群聊、截图或公开网盘。换电脑或共享电脑时注意清理。
-- **HTTPS 请求跳过了证书链校验。** 为兼容部分环境证书链报错（以及上游 RTSP over TLS 的证书问题），当前代码在接口请求和中转连接里使用了 `ssl._create_unverified_context()`。这能避免 Windows SChannel 报错，但意味着连接上游时**不校验服务器证书链**，在不可信公共网络（如机场/酒店 Wi-Fi）存在中间人风险，请尽量在自己信任的网络上使用。
-- **ADB 读取的是你自己手机的系统日志。** 本工具仅在用户本人连接并授权 USB 调试的手机上运行 `adb logcat`，用于提取官方 App 打印出的 `get-stream-token` 请求 URL。它不需要 Root、不解包 App、不访问手机私有目录，但也可能读到日志里同时间段出现的其他参数，所以 `api_url.txt` 和原始 `logcat` 导出文件都要妥善保管。
-- **平台规则与账号风险。** 本工具利用官方 App 自身使用的云端取流接口，与中兴官方没有任何隶属或授权关系。非官方客户端访问云端接口可能违反厂商服务条款，存在接口随时变动失效、限流或账号限制的风险。仅供**个人自有设备**学习与个人使用，请勿商用分发、批量抓取、绕过他人设备权限或在未经同意的情况下拍摄他人。
-- **云端传输、非局域网直连。** 视频会经过中兴云端服务器中转（并非纯局域网离线流），且 `encryptmode=0` 表示 RTP 载荷未做二次端到端加密（传输层有 TLS）。对隐私极度敏感的场景请自行权衡。
+</details>
 
-更多细节见 [隐私说明](PRIVACY.md) 与 [安全报告指南](SECURITY.md)。
+<details>
+<summary><strong>Q4：手动准备 api_url.txt 的格式是什么？</strong></summary>
+
+就是一条完整的官方取流接口 URL（形如 `https://ossx-link.ztehome.com.cn:5443/api/appgw/v1/api/v3/get-stream-token?...`），以 UTF-8 单行纯文本保存在项目根目录 `api_url.txt`。程序每次启动只用其中的参数向接口申请新鲜的短时效流地址。格式错误或参数不全时程序会按凭证失效处理并尝试走 ADB 刷新。
+
+</details>
+
+<details>
+<summary><strong>Q5：支持其他型号的中兴摄像机吗？</strong></summary>
+
+代码按官方「小兴看看」App（包名 `com.zte.smarthome`）的取流接口工作，同平台其他型号理论上可能也能走通，但**目前只在 SC50 上实测过**。其他型号的清晰度档位和参数行为不保证一致，欢迎在 [Issues](https://github.com/EricKalman/sc50-webcam/issues) 反馈脱敏后的测试结果。
+
+</details>
+
+## 隐私与安全边界说明
+
+- **关于 ADB 日志读取**：工具只在你本人授权 USB 调试的手机上读取非特权 `adb logcat` 缓冲区，不需要 Root、不解包 App、不读私有目录。日志里可能同时包含其他参数，所以原始日志同样不要外发。
+- **关于上游 TLS**：代码里的 `ssl._create_unverified_context()` 是为了绕过部分 Windows SChannel 证书链报错（如 `0x80090325`）。HTTPS 内容仍有加密，但失去了对服务器身份的证书验证。如果你有保持兼容的恢复证书校验方案，欢迎提 PR。
+- **关于云端链路**：`encryptmode=0` 表示 RTP 视频载荷未做二次端到端加密（传输层有 TLS），删除本地配置也不会清除厂商云端已有的日志。
+- **关于 OBS 下游**：画面交给 `OBS Virtual Camera` 后会被谁录制或推流，取决于你在会议软件/OBS 里的操作，本工具无法控制。
+
+详见 [隐私说明](PRIVACY.md) 与 [安全报告指南](SECURITY.md)。
 
 ## 运行单元测试
 
-单元测试只测试命令构造、RTSP 报文重写与 URL 参数处理等纯函数，**不访问摄像头、不联网、不需要手机**：
+测试只覆盖命令构造、RTSP 报文重写和 URL 参数替换等纯函数，**不访问摄像头、不联网、不需要手机**：
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-## 参与项目与许可
+## 文档索引与许可
 
-- 维护者：[@EricKalman](https://github.com/EricKalman)。欢迎按 [贡献指南](CONTRIBUTING.md) 提交问题或 Pull Request，并请遵守 [行为准则](CODE_OF_CONDUCT.md)。公开反馈前请删掉日志里的 `access_token`、`crypt`、`uid`、`oid`、`phoneid` 等参数。
-- 自有 Python 源码按 [MIT License](LICENSE)（Copyright (c) 2026 EricKalman）授权。
-- 第三方依赖与工具各自保留上游许可（`pyvirtualcam` 与 OBS 为 GPL-2.0，`imageio-ffmpeg` 为 BSD-2-Clause 且其下载的 FFmpeg 二进制按具体构建遵循 LGPL/GPL，`numpy` 为 BSD-3-Clause，ADB 遵循 Google Platform-Tools 条款）。本仓库不捆绑它们的分发副本，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+| 文档 | 说明 |
+| :--- | :--- |
+| [CONTRIBUTING.md](CONTRIBUTING.md) / [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | 参与贡献指南与社区行为准则 |
+| [SECURITY.md](SECURITY.md) / [PRIVACY.md](PRIVACY.md) | 安全漏洞私密报告方式与隐私数据说明 |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 第三方依赖来源、许可证与署名 |
+| [CHANGELOG.md](CHANGELOG.md) / [LICENSE](LICENSE) | 版本变更记录与 MIT 许可原文 |
+
+- **自有代码许可**：本仓库原创 Python 代码按 [MIT License](LICENSE) 授权，`Copyright (c) 2026 EricKalman`。
+- **第三方依赖许可**：`pyvirtualcam` 与 OBS Studio 为 **GPL-2.0**；`imageio-ffmpeg` 包装器为 BSD-2-Clause（其下载的 FFmpeg 二进制依构建遵循 LGPL/GPL，含 `nonfree` 组件的构建禁止再分发）；`numpy` 为 BSD-3-Clause；ADB 遵循 Google Platform-Tools 条款。本仓库**不捆绑**它们的分发副本。
+- **商标与非官方声明**：“中兴”“小兴看看”和“OBS”分别为其各自权利人的名称或商标。本项目为个人开源工具，与中兴通讯股份有限公司及其子公司无任何隶属或官方合作关系。

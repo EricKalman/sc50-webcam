@@ -1,28 +1,43 @@
 # 安全与隐私问题报告
 
-维护者：**[@EricKalman](https://github.com/EricKalman)**。优先支持最新 Release 版本（当前 `v1.0.0`）。个人业余维护，一般会在 7 天内确认收到私密报告。
+<p align="left"><a href="README.md">← 返回 README</a>　·　<a href="PRIVACY.md">隐私说明</a>　·　<a href="https://erickalman.github.io/sc50-webcam/">项目主页</a></p>
 
-## 什么值得报告
+| 项目 | 说明 |
+| :--- | :--- |
+| 维护者 | [@EricKalman](https://github.com/EricKalman)（个人业余维护） |
+| 支持版本 | 最新正式版（当前 `v1.0.0`） |
+| 初步响应 | 通常 **7 天内**确认收到私密报告 |
+| 报告方式 | GitHub 私密安全公告（Private Vulnerability Reporting，已开启） |
 
-- 本地 RTSP 中转端口（默认 `127.0.0.1:18554`）意外暴露给非本机地址、未授权第三方可读取你本地流的情况。
-- 程序在控制台、异常堆栈或日志中**意外完整打印 `access_token` / `crypt` 等凭证**的情况。
-- `api_url.txt` 读写权限、路径遍历或凭证被写入非预期位置的问题。
-- 你怀疑自己的摄像头凭证在不知情的情况下被发送到了非预期服务器。
+## 哪些安全问题值得报告
 
-## 怎么报告（私密渠道）
+- **本地端口意外暴露**：本地 RTSP 中转（默认 `127.0.0.1:18554`）意外监听非回环地址，导致同一局域网其他人无需授权就能拉走你的摄像头画面。
+- **日志泄露凭证**：程序在控制台、异常堆栈或日志里**意外完整打印 `access_token` 或 `crypt`** 等敏感参数。
+- **凭证文件被写到错误位置**：`api_url.txt` 的路径处理缺陷、路径遍历，或被写进未忽略/可能公开同步的目录。
+- **非预期外联**：你发现程序把凭证或流地址发送到了意料之外的服务器（除接口请求所需的中兴域名外）。
 
-1. 首选：进入本仓库 **Security → [Report a vulnerability](https://github.com/EricKalman/sc50-webcam/security/advisories/new)** 创建私密安全公告。只有维护者能看到。
-2. 如果该入口不可用：在 [Issues](https://github.com/EricKalman/sc50-webcam/issues/new) 只发一句「希望申请私密安全报告渠道」，**不要在公开 Issue 里贴漏洞细节或凭证**。
+## 怎么私密报告
 
-## 报告时请不要附带
+1. 打开本仓库 **Security** 标签页，点击右侧的 **Report a vulnerability** 按钮，或直接访问 [Report a vulnerability](https://github.com/EricKalman/sc50-webcam/security/advisories/new) 创建私密安全公告。公告默认**仅你和维护者可见**。
+2. 建议在报告中提供以下信息：
 
-- 真实的 `access_token`、`crypt`、`uid`、`oid`、`phoneid`、设备序列号或完整 `api_url.txt` 内容（请用 `<已脱敏>` 替换）。
-- 真实家庭摄像头画面、家庭环境截图或你的公网 IP。
-- 他人设备的账号、手机号或凭证。
+   | 信息项 | 内容要点 |
+   | :--- | :--- |
+   | 环境与版本 | Windows 版本、Python 版本、sc50-webcam 版本（如 `v1.0.0`） |
+   | 触发条件 | 本地监听端口、运行方式、是否走 ADB 刷新流程 |
+   | 影响与复现 | 预期行为 vs 实际行为、能造成的后果、脱敏后的最小复现步骤 |
+   | 修复建议（选填） | 如果你已有修复思路或愿意协助验证，可一并写明 |
 
-## 已知安全折中（属于设计现状，会公开讨论而非隐藏）
+3. 维护者确认后会在这里和你约定修复与披露时间。修复完成后通过 Release 和 CHANGELOG 公开说明。在漏洞修复前，请不要公开披露细节。
 
-- **跳过 TLS 证书链校验**：`token_provider.py` 和 `rtsp_relay.py` 使用 `ssl._create_unverified_context()` 绕过部分 Windows 环境的 SChannel 证书链报错。已知代价是无法防范针对上游连接的网络中间人攻击，详见 [隐私说明](PRIVACY.md)。若你有在不改坏上游兼容的前提下恢复证书校验或自定义根证书的改进方案，欢迎提交 PR。
-- **`api_url.txt` 明文存储**：当前是 UTF-8 明文文件，未做 DPAPI 或钥匙串加密。如果你希望贡献 Windows DPAPI 加密存储支持，欢迎按贡献指南讨论实现。
+> [!WARNING]
+> **任何渠道都不要把真实凭证贴出来。** 报告中请不要附带真实的 `access_token`、`crypt`、`uid`、`oid`、`phoneid`、设备序列号或完整 `api_url.txt` 内容，请统一用 `<已脱敏>` 替换；也不要上传家庭摄像头实拍画面、环境截图或公网 IP。
 
-修复进展会在私密公告确认修复方案后通过 Release 和 CHANGELOG 公开说明。
+## 已知的安全折中（设计现状，公开说明）
+
+| 现状 | 已知风险 | 当前建议 |
+| :--- | :--- | :--- |
+| **`api_url.txt` 明文保存** | 同机其他进程、网盘同步目录或误提交都可能读到长期 token；**删掉文件也不会撤销云端仍然有效的 token** | 不要放进同步盘目录；怀疑泄露时在官方 App 退出登录或改密使旧 token 失效 |
+| **跳过 TLS 证书链与主机名校验**（`_create_unverified_context()`） | 公共 Wi-Fi、代理或不可信路由器下**可能被中间人攻击**，截获 token 或篡改拉流地址 | 只在可信家庭网络使用；欢迎提交在不破坏兼容前提下恢复证书校验的 PR |
+
+这两项是当前已知的架构折中，欢迎围绕它们讨论改进实现，但请不要在公开 Issue 里附带可利用的真实家庭地址或凭证。如果你希望贡献 Windows DPAPI 加密存储 `api_url.txt` 的支持，也欢迎按 [贡献指南](CONTRIBUTING.md) 提交。
