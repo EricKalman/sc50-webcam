@@ -1,0 +1,33 @@
+name: 使用问题 / 黑屏 / 延迟反馈
+description: 反馈推流、延迟、分辨率或凭证刷新问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **发 Issue 前请脱敏！** 不要贴出 `api_url.txt`、完整 `access_token` 或带家庭画面的截图。
+  - type: input
+    id: env
+    attributes:
+      label: Windows 与 Python 版本
+      placeholder: 例如 Windows 11 24H2 / Python 3.12.8
+    validations:
+      required: true
+  - type: dropdown
+    id: res
+    attributes:
+      label: 使用的输出档位
+      options: ["3k (2880×1620)", "1080p (1920×1080)", "720p (1280×720)"]
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: 使用摄像头的软件
+      placeholder: 例如 OBS / 腾讯会议 / 微信
+  - type: textarea
+    id: desc
+    attributes:
+      label: 现象与复现步骤（附脱敏报错文本）
+    validations:
+      required: true

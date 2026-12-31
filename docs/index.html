@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="sc50-webcam 是 EricKalman 的开源工具，把中兴小兴看看 SC50 摄像机经低延迟管道接入 Windows OBS Virtual Camera，支持原生 3K。这里可以体验纯前端管道演示。">
+<title>sc50-webcam · 把 SC50 变成 Windows 3K 虚拟摄像头</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%237ee2a8'/%3E%3Ccircle cx='24' cy='24' r='14' fill='%2356e0e9' stroke='%23111110' stroke-width='4'/%3E%3Ccircle cx='24' cy='24' r='6' fill='%23111110'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#111110;--paper:#f6f3e9;--red:#fb3526;--blue:#56e0e9;--gold:#ffdc44;--mint:#7ee2a8;--edge:clamp(20px,5.5vw,110px);--mono:Consolas,'Liberation Mono',monospace;--snap:cubic-bezier(.16,.86,.2,1)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 system-ui,-apple-system,'Microsoft YaHei',sans-serif}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:5px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #1561bb;outline-offset:4px}
+.wrap{width:min(1180px,100% - var(--edge)*2);margin-inline:auto}
+header{border-bottom:3px solid;background:var(--paper);position:sticky;top:0;z-index:10}
+.bar{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font-weight:900;text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand svg{width:44px;height:26px}
+nav{display:flex;gap:22px;font-weight:800;font-size:15px;flex-wrap:wrap}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:4px}
+.hero{padding:clamp(44px,6vw,92px) 0 clamp(40px,5vw,72px);position:relative;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:5%;align-items:center}
+.eyebrow{font:700 13px/1.6 var(--mono);letter-spacing:.08em;display:flex;align-items:center;gap:12px}
+.eyebrow:before{content:'';width:32px;height:3px;background:var(--red)}
+h1{font:900 clamp(58px,8.4vw,126px)/.92 'Arial Black',Impact,sans-serif;letter-spacing:-.06em;transform:skew(-8deg);margin:.2em 0 .28em}
+h1 span{display:block;color:var(--ink)}
+h1 em{font-style:normal;color:#0e8f53}
+h2{font-size:clamp(28px,3.5vw,48px);line-height:1.18;letter-spacing:-.045em;margin:.2em 0 .5em}
+h2 mark{background:var(--gold);color:inherit;padding:0 .12em}
+p{max-width:38em}
+.ctas{display:flex;gap:14px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 20px;border:3px solid var(--ink);font-weight:900;text-decoration:none;background:var(--paper);box-shadow:5px 5px var(--ink);transition:transform .2s var(--snap),box-shadow .2s var(--snap)}
+.btn.primary{background:var(--ink);color:var(--paper);box-shadow:5px 5px var(--mint)}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:7px 7px var(--ink)}
+.btn.primary:hover{box-shadow:7px 7px var(--mint)}
+figure.card{margin:0;border:4px solid;box-shadow:10px 10px var(--ink);background:var(--mint);transform:rotate(2deg)}
+figure.card img{display:block;width:100%;height:auto}
+figcaption{padding:10px 16px;background:var(--gold);border-top:3px solid;font-size:13px;font-weight:800;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+section.band{border-top:3px solid;padding:clamp(40px,5vw,80px) 0}
+.dark{background:var(--ink);color:var(--paper)}
+.dark .links a{color:var(--mint)}
+.grid2{display:grid;grid-template-columns:1fr 1.1fr;gap:5%;align-items:start}
+.panel{background:var(--paper);color:var(--ink);border:3px solid var(--mint);padding:clamp(18px,2.4vw,30px)}
+.strip{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:800;margin-bottom:14px}
+.strip b{background:var(--mint);color:var(--ink);padding:2px 10px;border:2px solid var(--ink)}
+.pipe{border:3px solid;background:#fff;padding:16px;margin:10px 0 16px}
+.stage-label{font:700 12px var(--mono);color:#444;margin-bottom:8px;display:flex;justify-content:space-between}
+.queue{display:flex;gap:7px;min-height:56px;align-items:center;flex-wrap:wrap}
+.frame-tile{width:42px;height:40px;border:2px solid var(--ink);background:var(--blue);display:flex;align-items:center;justify-content:center;font:800 12px var(--mono);transition:transform .35s var(--snap),opacity .35s var(--snap),background .2s}
+.frame-tile.old{background:#d7d5cc;color:#777;opacity:.55}
+.frame-tile.fresh{background:var(--mint);transform:scale(1.14);box-shadow:3px 3px var(--ink);opacity:1}
+.slot{border:3px dashed var(--ink);padding:9px 12px;font:800 14px var(--mono);background:var(--mint);min-width:160px;text-align:center}
+.arrow{font-weight:900;font-size:20px}
+output{display:block;border-left:7px solid var(--mint);background:#eef8f1;padding:14px 16px;min-height:5.6em;font-size:15px}
+output strong{display:block;font-size:22px;letter-spacing:-.03em;margin-bottom:3px}
+.buttons{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+button{font:inherit;font-weight:800;font-size:14px;min-height:44px;padding:6px 14px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:0 4px var(--mint)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px}
+.stat{border:3px solid;background:var(--paper);color:var(--ink);padding:18px;box-shadow:6px 6px var(--gold)}
+.stat b{display:block;font:900 clamp(26px,2.8vw,40px)/1.1 'Arial Black',Impact,sans-serif;letter-spacing:-.04em}
+.stat span{font-size:13px;font-weight:700}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 24px 58px}
+ol.steps li:before{content:counter(s,decimal-leading-zero);position:absolute;left:0;top:2px;width:40px;height:40px;background:var(--mint);border:3px solid;color:var(--ink);font:900 17px/36px var(--mono);text-align:center}
+code{font-family:var(--mono);font-size:.92em;background:#ebe8dc;padding:2px 6px;border-radius:0;overflow-wrap:anywhere}
+pre{background:var(--ink);color:var(--paper);padding:16px 18px;overflow:auto;font:14px/1.7 var(--mono);border-left:7px solid var(--mint);margin:0 0 18px 58px}
+.warn{border:3px solid var(--ink);background:#fff4ef;padding:20px 22px;margin-top:18px;box-shadow:6px 6px var(--red);color:var(--ink)}
+.warn h3{margin:0 0 8px;font-size:20px}
+.warn ul{margin:0;padding-left:1.2em}
+.warn li{margin:5px 0;font-size:14.5px}
+.links{display:flex;flex-wrap:wrap;gap:14px 30px;font-weight:800;margin-top:18px}
+.links a{color:var(--ink)}
+footer{border-top:3px solid;padding:30px 0 44px;font-size:14px;font-weight:700}
+.foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+@media(prefers-reduced-motion:no-preference){
+  figure.card img{transition:transform .4s var(--snap)}
+  figure.card:hover img{transform:scale(1.03) rotate(-2deg)}
+  .frame-tile.fresh{animation:pop .4s var(--snap)}
+}
+@keyframes pop{from{transform:scale(.8)}to{transform:scale(1.14)}}
+@media(max-width:900px){.hero-grid,.grid2{grid-template-columns:1fr}.hero-grid>figure{margin-top:20px}.stats{grid-template-columns:repeat(2,1fr)}.pipe{display:block}.slot{margin-top:12px;display:block}.arrow{display:none}pre{margin-left:0}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="https://metamarker.top/" aria-label="返回 EricKalman 个人主页"><svg viewBox="0 0 68 36" aria-hidden="true"><path fill="currentColor" d="M8 1H37L35 10H18L17 14H32L30 22H15L14 26H31L29 35H0ZM40 1H51L48 14L58 1H68L54 18L62 35H49L44 22L41 35H32Z"/></svg><span>@EricKalman</span></a>
+<nav aria-label="主导航"><a href="#demo">管道演示</a><a href="#install">安装使用</a><a href="https://github.com/EricKalman/sc50-webcam">GitHub ↗</a></nav>
+</div></header>
+<main>
+<section class="hero"><div class="wrap hero-grid">
+<div>
+  <div class="eyebrow">OPEN SOURCE · WINDOWS 10 / 11 · PYTHON</div>
+  <h1>sc50<span><em>webcam.</em></span></h1>
+  <p><strong>把小兴看看 SC50，接进电脑的摄像头列表。</strong><br>原生 3K 画质，走本地低延迟中转喂给 OBS Virtual Camera。平时不用插手机，也不用一直开着手机 App。</p>
+  <div class="ctas">
+    <a class="btn primary" href="https://github.com/EricKalman/sc50-webcam/releases/latest">下载 v1.0.0 ↓</a>
+    <a class="btn" href="https://github.com/EricKalman/sc50-webcam/blob/main/README.md#%E5%AE%89%E8%A3%85%E6%96%B9%E6%B3%95">安装说明</a>
+  </div>
+</div>
+<figure class="card"><img src="card.svg" alt="薄荷绿背景上的套印海报：SC50 摄像头镜头把 3K 画面传进电脑屏幕" width="600" height="342"><figcaption><span>3K 2880×1620 / 20 FPS</span><span>MIT 开源 · 纯源码</span></figcaption></figure>
+</div></section>
+
+<section id="demo" class="band dark"><div class="wrap">
+<div class="grid2">
+  <div>
+    <div class="eyebrow" style="color:var(--mint)">01 / 为什么不越用越卡</div>
+    <h2>旧的丢掉，<br>只发<mark>最新帧</mark>。</h2>
+    <p style="color:#d8d6ce">普通拉流脚本按顺序读管道，上游稍微抖一下，旧帧就会越堆越多，几分钟后画面慢半分钟。sc50-webcam 的后台线程会把管道读空，旧帧直接覆盖丢弃。</p>
+    <p style="color:#a9a8a0;font-size:14px">下面的演示只在网页里切换图形，不连接摄像头、不访问网络。</p>
+  </div>
+  <div class="panel">
+    <div class="strip"><b>推流管道模拟</b><span id="badge">实时模拟 · 非真机数据</span></div>
+    <div class="pipe">
+      <div class="stage-label"><span>FFmpeg 解码管道</span><span id="qcount">4 帧待读</span></div>
+      <div class="queue" id="queue" aria-hidden="true"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="slot" id="slot">最新帧 #104</div>
+      <span class="arrow" aria-hidden="true">──▶</span>
+      <div class="slot" id="vcam" style="background:var(--blue)">OBS Virtual Camera</div>
+    </div>
+    <output aria-live="polite" id="out"><strong id="dtitle">正常推流 · 端到端约 1～2 秒</strong><span id="dtext">3K 主码流正常解码，单槽始终放最新一帧，虚拟摄像头按 20fps 稳定输出。</span></output>
+    <div class="buttons" role="group" aria-label="选择模拟场景">
+      <button data-mode="normal" aria-pressed="true">正常 3K 推流</button>
+      <button data-mode="burst" aria-pressed="false">上游突发积压</button>
+      <button data-mode="stall" aria-pressed="false">断流 12 秒</button>
+    </div>
+  </div>
+</div>
+<div class="stats" role="list" aria-label="关键指标">
+  <div class="stat" role="listitem"><b>3K</b><span>2880×1620 原生主码流</span></div>
+  <div class="stat" role="listitem"><b>20 fps</b><span>单槽覆盖稳定喂帧</span></div>
+  <div class="stat" role="listitem"><b>12 s</b><span>看门狗自动重连换流址</span></div>
+  <div class="stat" role="listitem"><b>0</b><span>捆绑二进制 · 纯源码</span></div>
+</div>
+</div></section>
+
+<section id="install" class="band"><div class="wrap grid2">
+<div>
+  <div class="eyebrow">02 / 三步接入</div>
+  <h2>不用打开 OBS，<br>只借它的<mark>摄像头</mark>。</h2>
+  <p>只需要安装一次 OBS Studio（保留默认勾选的虚拟摄像头），平时开会直接选 <code>OBS Virtual Camera</code> 就行。凭证首次从你自己手机的官方 App 日志经 USB 调试读取，之后手机不用插线。</p>
+  <div class="links">
+    <a href="https://github.com/EricKalman/sc50-webcam/blob/main/docs/PROTOCOL.md">协议原理 ↗</a>
+    <a href="https://github.com/EricKalman/sc50-webcam/blob/main/PRIVACY.md">隐私说明 ↗</a>
+    <a href="https://github.com/EricKalman/sc50-webcam/blob/main/THIRD_PARTY_NOTICES.md">许可与署名 ↗</a>
+  </div>
+</div>
+<div>
+  <ol class="steps">
+    <li><strong>装好 OBS Studio 和 Python 依赖</strong><br>OBS 官网安装（<a href="https://obsproject.com/" rel="noopener">obsproject.com</a>），然后在解压或克隆目录里执行：</li>
+  </ol>
+  <pre>git clone https://github.com/EricKalman/sc50-webcam.git
+cd sc50-webcam
+python -m pip install -r requirements.txt</pre>
+  <ol class="steps" start="2" style="counter-reset:s 1">
+    <li><strong>首次连接手机授权 USB 调试</strong><br>开启手机开发者选项里的 USB 调试并连接电脑，首次启动会自动获取凭证写入本地 <code>api_url.txt</code>（已加入忽略列表，切勿外传）。</li>
+    <li><strong>双击启动，选摄像头</strong><br>双击 <code>start_webcam.bat</code>（3K）或 <code>start_webcam_1080p.bat</code>（1080P 兼容最好），再在会议软件里选 <code>OBS Virtual Camera</code>。只传画面，麦克风单独选。</li>
+  </ol>
+  <div class="warn">
+    <h3>用之前先知道的 4 个边界</h3>
+    <ul>
+      <li><code>api_url.txt</code> 是明文长期凭证文件，泄露后别人可能调用你的取流接口。</li>
+      <li>为绕过部分 Windows 证书链报错，接口请求跳过了 TLS 证书链校验；请尽量在可信网络下用。</li>
+      <li>画面经过厂商云端中继（非纯局域网直连），端到端延迟约 1～2 秒。</li>
+      <li>非官方客户端访问接口可能违反厂商服务条款或随时失效；仅限个人自有设备使用。</li>
+    </ul>
+  </div>
+</div>
+</div></section>
+</main>
+<footer><div class="wrap foot">
+<div><a href="https://github.com/EricKalman/sc50-webcam/releases/latest">下载发行包 ↗</a>　<a href="https://github.com/EricKalman/sc50-webcam">源代码 ↗</a>　<a href="https://github.com/EricKalman/sc50-webcam/issues">反馈问题 ↗</a></div>
+<div><a href="https://github.com/EricKalman/sc50-webcam/blob/main/SECURITY.md">安全报告</a> · <a href="https://github.com/EricKalman/sc50-webcam/blob/main/CONTRIBUTING.md">参与贡献</a> · <a href="https://metamarker.top/">@EricKalman · metamarker.top</a></div>
+</div></footer>
+<script>
+(()=>{
+const queue=document.getElementById('queue'),qcount=document.getElementById('qcount'),slot=document.getElementById('slot'),dtitle=document.getElementById('dtitle'),dtext=document.getElementById('dtext'),out=document.getElementById('out');
+const btns=document.querySelectorAll('button[data-mode]');
+let timer=null,n=104;
+const states={
+ normal:{tiles:[1,1,1,1],old:0,label:'4 帧待读',slot:'最新帧 #'+(n),vcam:'OBS Virtual Camera · 3K',title:'正常推流 · 端到端约 1～2 秒',text:'3K 主码流正常解码，单槽始终放最新一帧，虚拟摄像头按 20fps 稳定输出。',color:'#7ee2a8'},
+ burst:{tiles:[1,1,1,1,1,1,1,1],old:6,label:'12 帧瞬间涌入',slot:'旧帧全丢 · 只留最新 #116',vcam:'OBS Virtual Camera · 不卡旧画面',title:'单槽覆盖 · 延迟不滚雪球',text:'管道里突然堆积的多余旧帧会被后台线程几毫秒读完并丢弃，只有最新一帧进入推流槽，不会让几十秒前的画面排在你前面。',color:'#ffdc44'},
+ stall:{tiles:[],old:0,label:'连续 12 秒无新帧',slot:'发送兜底帧 · 不冻结',vcam:'看门狗：重启解码 + 换新流址',title:'12 秒看门狗触发 · 自动恢复',text:'长时间收不到新帧时，主动结束卡死的 FFmpeg 进程，重新向云端申请 300 秒有效的新流地址。恢复期间虚拟摄像头持续收到兜底画面，不会永远卡在最后一帧。',color:'#fb3526'}
+};
+function render(key){
+ const s=states[key];if(timer)clearInterval(timer);n=key==='burst'?116:104;
+ queue.innerHTML='';s.tiles.forEach((_,i)=>{const d=document.createElement('div');d.className='frame-tile'+(i<s.old?' old':' fresh');d.textContent=i<s.old?'旧':'新';queue.appendChild(d)});
+ qcount.textContent=s.label;slot.textContent=s.slot;document.getElementById('vcam').textContent=s.vcam;
+ dtitle.textContent=s.title;dtext.textContent=s.text;out.style.borderColor=s.color;
+ btns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===key)));
+ if(key==='normal'){
+   timer=setInterval(()=>{n++;slot.textContent='最新帧 #'+n;const first=queue.firstElementChild;if(first)first.remove();const d=document.createElement('div');d.className='frame-tile fresh';d.textContent='新';queue.appendChild(d);qcount.textContent='持续排空 · 只留最新';},1600);
+ }
+}
+btns.forEach(b=>b.onclick=()=>render(b.dataset.mode));
+render('normal');
+})();
+</script>
+</body>
+</html>

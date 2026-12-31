@@ -1,0 +1,27 @@
+# 私人凭证与日志（切勿提交）
+api_url.txt
+*.token
+*.log
+logcat*.txt
+
+# ADB 工具包（请自行从 Google 官方获取，勿随仓库分发）
+platform-tools/
+
+# Python 缓存与虚拟环境
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 测试截图与视频
+*.mp4
+*.jpg
+*.jpeg
+*.png
+test_output/
+
+# 本地二进制依赖
+ffmpeg.exe
+adb.exe
+AdbWinApi.dll
+AdbWinUsbApi.dll

@@ -1,0 +1,10 @@
+name: 功能建议
+description: 提出新机型适配、界面或打包想法
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你的想法与使用场景
+    validations:
+      required: true
