@@ -1,4 +1,4 @@
-![sc50-webcam · 把中兴小兴看看 SC50 变成 Windows 3K 虚拟摄像头](docs/banner.svg?v=2)
+![sc50-webcam · 把中兴小兴看看 SC50 变成 Windows 3K 虚拟摄像头](https://raw.githubusercontent.com/EricKalman/sc50-webcam/f47c69442794f0ff65783e3c08683346a1d860f0/docs/banner.svg)
 
 <h1 align="center">sc50-webcam</h1>
 
