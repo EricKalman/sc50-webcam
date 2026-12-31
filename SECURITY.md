@@ -1,6 +1,6 @@
 # 安全与隐私问题报告
 
-维护者：**[@EricKalman](https://github.com/EricKalman)**。优先支持最新 Release 版本（当前 `v1.0.0`）。
+维护者：**[@EricKalman](https://github.com/EricKalman)**。优先支持最新 Release 版本（当前 `v1.0.0`）。个人业余维护，一般会在 7 天内确认收到私密报告。
 
 ## 什么值得报告
 

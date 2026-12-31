@@ -18,7 +18,7 @@
 - **低延迟、不随时间变慢**：FFmpeg 低延迟参数 + 后台线程高速排空管道 + **“单槽覆盖、只发最新帧”** 推流架构，杜绝先进先出（FIFO）队列积压导致的几十秒延迟滚雪球。实测云端链路端到端延迟稳定在 **约 1～2 秒**。
 - **不依赖手机实时在线**：走中兴云端中继（`reqtype=3`），手机 App 强杀、手机锁屏后云端依然持续发流。
 - **断流自动恢复**：内置 **12 秒无新帧看门狗** 与自动重连，断流后自动重新申请流鉴权地址；重连瞬间发送黑帧/最新帧，不让虚拟摄像头永远卡在最后一帧。
-- **纯本地中转、仓库零捆绑二进制**：本仓库只含 Python 原创源码。OBS 虚拟摄像头驱动、FFmpeg、ADB 均由你自己从官方渠道安装（见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
+- **本机本地中转（无第三方自建服务器）、仓库零捆绑二进制**：本仓库只含 Python 原创源码。OBS 虚拟摄像头驱动、FFmpeg、ADB 均由你自己从官方渠道安装（见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
 
 ## 硬件边界与数据链路
 
@@ -64,7 +64,7 @@ OBS Virtual Camera ──► 会议软件 / 浏览器 / OBS（请选择它作为
 
 ### 也可以直接下载打包好的源码压缩包
 
-从 [Releases](https://github.com/EricKalman/sc50-webcam/releases/latest) 下载 `sc50-webcam-1.0.0-portable.zip` 和同名 `.sha256.txt`，核对哈希后完整解压（**不要在压缩包预览窗口里直接双击运行**）：
+从 [Releases](https://github.com/EricKalman/sc50-webcam/releases/latest) 下载 [`sc50-webcam-1.0.0-portable.zip`](https://github.com/EricKalman/sc50-webcam/releases/latest/download/sc50-webcam-1.0.0-portable.zip) 和同名 [`.sha256.txt`](https://github.com/EricKalman/sc50-webcam/releases/latest/download/sc50-webcam-1.0.0-portable.zip.sha256.txt)，核对哈希后完整解压（**不要在压缩包预览窗口里直接双击运行**）：
 
 ```powershell
 Get-FileHash .\sc50-webcam-1.0.0-portable.zip -Algorithm SHA256
@@ -115,6 +115,8 @@ Get-Content .\sc50-webcam-1.0.0-portable.zip.sha256.txt
 3. **推流和拉流解耦 + 12 秒看门狗**：主线程始终按目标帧率向虚拟摄像头送帧；连续 12 秒没有新帧写入就主动杀掉当前 FFmpeg 进程并重新申请新流地址重连。
 
 ## 常见问题（FAQ）
+
+> **快速风险提示**：`api_url.txt` 含明文长期 `access_token`（删除文件不等于撤销服务端 token，怀疑泄露请在官方 App 退出登录或改密）；接口 HTTPS 跳过了证书链和主机名校验，**在公共网络下存在被中间人截获 token 的风险**；非官方访问云端接口可能违反厂商服务条款并被限流或封号。
 
 **Q1：平时必须一直插着手机或开着中兴 App 吗？**
 不用。平时拉流完全在电脑上进行，实测强杀手机 App 并锁屏后云端仍持续发 20fps 视频流。只有账号总凭证（`access_token`）过期、取流接口报错时，才需要临时用 USB 连一下手机并保持 USB 调试授权：程序会自动唤醒官方 App 获取新请求地址并写回 `api_url.txt`，抓完即可拔掉数据线。

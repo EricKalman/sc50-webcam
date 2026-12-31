@@ -10,7 +10,8 @@
 |---|---|---|---|
 | `numpy` | 帧缓冲数组视图与零拷贝传递 | BSD-3-Clause | <https://github.com/numpy/numpy> |
 | `pyvirtualcam` | 向 Windows 虚拟摄像头（OBS Virtual Camera / DirectShow）推送帧 | **GPL-2.0**（上游仓库 LICENSE 采用 GNU GPL v2；其 Windows 后端使用 OBS 虚拟摄像头接口） | <https://github.com/letmaik/pyvirtualcam> |
-| `imageio-ffmpeg` | Python 包装器，定位并提供 FFmpeg 可执行文件路径 | 包装器代码 **BSD-2-Clause**；它下载的 **FFmpeg 二进制** 根据构建配置遵循 **LGPL-2.1+ 或 GPL-2.0+**（具体见其附带的构建说明） | <https://github.com/imageio/imageio-ffmpeg> · FFmpeg <https://ffmpeg.org/> |
+| Python 解释器 | 运行本项目的语言运行时（自行从官网安装） | PSF License | <https://www.python.org/> |
+| `imageio-ffmpeg` | Python 包装器，定位并提供 FFmpeg 可执行文件路径 | 包装器代码 **BSD-2-Clause**；它下载的 **FFmpeg 二进制** 根据构建配置遵循 **LGPL-2.1+ 或 GPL-2.0+**，含 `nonfree` 组件的构建禁止再分发（具体见其附带的构建说明） | <https://github.com/imageio/imageio-ffmpeg> · FFmpeg <https://ffmpeg.org/> |
 
 > **关于 GPL 依赖的说明**：`sc50-webcam` 的源码仓库本身以 MIT 许可发布，不内嵌或静态链接 GPL 组件，也不随仓库分发 `pyvirtualcam` 或 OBS 的任何文件。运行时会调用你本机独立安装的 `pyvirtualcam` 包和 OBS 虚拟摄像头驱动。如果你准备将**捆绑了 `pyvirtualcam` 或 FFmpeg 可执行文件**的整体二进制重新打包再分发，请务必自行遵守对应 GPL / LGPL 的源码提供与许可传递义务（例如 GPL 程序需一并提供对应源码，FFmpeg 需提供对应构建源码或许可文本）。最干净的做法是像本仓库一样只分发原创 Python 源码，让用户通过官方 `pip` 自行安装依赖。
 
