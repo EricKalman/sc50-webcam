@@ -9,11 +9,11 @@
   <path d="M44 67H640V71H44Z"/>
 </g>
 <g transform="translate(58 0) skewX(-8)" fill="#111110" font-family="'Archivo Black','Arial Black',Impact,sans-serif" font-weight="900" letter-spacing="-5">
-  <text x="0" y="193" font-size="148" textLength="360" lengthAdjust="spacingAndGlyphs">sc50</text>
-  <text x="0" y="325" font-size="152" textLength="480" lengthAdjust="spacingAndGlyphs">webcam.</text>
+  <text x="0" y="182" font-size="146" textLength="350" lengthAdjust="spacingAndGlyphs">sc50</text>
+  <text x="0" y="312" font-size="150" textLength="465" lengthAdjust="spacingAndGlyphs">webcam.</text>
 </g>
-<path fill="#ffdc44" d="M396 266H676L664 320H384Z"/>
-<text x="407" y="301" font-size="23" font-family="'Microsoft YaHei',sans-serif" font-weight="bold">SC50 → Windows 3K 摄像头</text>
+<path fill="#ffdc44" d="M64 334H372L361 376H53Z"/>
+<text x="78" y="362" font-size="21" font-family="'Microsoft YaHei',sans-serif" font-weight="bold">SC50 → Windows 3K 摄像头</text>
 <!-- Dome camera + 3K monitor -->
 <g transform="translate(996 190) rotate(-8)" stroke="#111110" stroke-width="8" stroke-linejoin="round">
   <path d="M-172 -70A172 172 0 0 1 172 -70Z" fill="#f6f3e9"/>
